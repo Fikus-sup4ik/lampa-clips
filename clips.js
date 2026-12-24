@@ -238,95 +238,125 @@
     var KINDS = { b: 'Гурт', f: 'Співачка', m: 'Виконавець' };
 
     /* ------------------------------ стилі ------------------------------
-     * Стіна концертних афіш: колір афіші — жанр артиста, концерт — квиток із вирізами.
+     * Концертна афіша на весь екран, надрукована двома фарбами. У кожного артиста своя пара фарб
+     * і колір літер; куди став пульт — такою афішею стає екран. Білий папір — лише фокус.
      */
-    var NIGHT = '#14235c', DEEP = '#0e1a47', BLUE = '#22388a', CREAM = '#fff3d6', GOLD = '#ffb627';
-    var COLORS = { pop: '#ff9fc6', rock: '#ff6b4a', rap: GOLD, folk: '#8fe0c0', estrada: '#9cc4ff' };
-    var FOCUS = 'box-shadow:0 0 0 .22em ' + NIGHT + ',0 0 0 .5em ' + CREAM + ';';
+    var INKS = [ // [світла фарба, темна фарба, літери]
+        ['#c92c17', '#2b0733', '#ffe99a'], ['#2a4be0', '#0c0838', '#ffc4e1'], ['#00784c', '#10143f', '#ffe45c'], ['#c2187c', '#1a0b4d', '#c9f5ff'],
+        ['#b44f00', '#300a3a', '#fff0cf'], ['#006b76', '#2a0a35', '#ffd0a8'], ['#b9163c', '#0a1c4a', '#ffd3e0'], ['#7a2fb0', '#0f0a3a', '#c4ffb4']
+    ];
+    var PAPER = '#ffffff', INK = '#14081f';
+    var TALL = '"Fira Sans Extra Condensed","Arial Narrow",Impact,sans-serif', BROAD = '"Dela Gothic One",Impact,sans-serif';
+    var OUT = 'cubic-bezier(0.23,1,0.32,1)';
 
     var CSS = [
-        '.lc-root{position:relative;min-height:100vh;overflow:hidden;background:' + NIGHT + ';color:' + CREAM + '}',
-        '.lc-root .empty{color:' + CREAM + '}',
-        'body.lc-open .wrap__content,body.lc-open .head{background:' + NIGHT + '}',
+        '.lc-root{position:relative;min-height:80vh;color:' + PAPER + '}',
+        '.lc-root .empty{color:inherit}',
+        'body.lc-open .wrap__content,body.lc-open .head{background:none}',
+        'body.lc-open .navigation-bar__body{background:' + INK + ' !important}',
 
-        '.lc-tabs{position:relative;z-index:3;display:-webkit-box;display:-webkit-flex;display:flex;padding:.6em 1.6em .4em;overflow-x:auto;scrollbar-width:none}',
+        /* афіша: шари відбитків один на одному, верхній — поточний */
+        '.lc-prints{position:absolute;left:0;right:0;top:0;height:100vh;overflow:hidden}',
+        '.lc-print{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity 200ms ease}',
+        '.lc-print--on{opacity:1}',
+        '.lc-print__pic{position:absolute;right:0;top:0;bottom:0;width:58%;opacity:0;transform:translateX(3%);background-size:cover;background-position:center 20%;transition:opacity 240ms ' + OUT + ',transform 240ms ' + OUT + '}',
+        '.lc-print__pic--wide{width:78%}',
+        '.lc-print__pic--on{opacity:1;transform:none}',
+        '.lc-print__flood{position:absolute;left:0;right:0;bottom:0;height:52%}',
+        '.lc-lineup-mode .lc-print__flood{height:25%}',
+
+        '.lc-tabs{position:relative;z-index:3;display:-webkit-box;display:-webkit-flex;display:flex;padding:.3em 1.8em;overflow-x:auto;scrollbar-width:none}',
         '.lc-tabs::-webkit-scrollbar{display:none}',
-        '.lc-tab{-webkit-flex-shrink:0;flex-shrink:0;position:relative;padding:.45em .8em;margin:.35em .35em .35em 0;border-radius:.35em;font-size:1.3em;font-weight:600;line-height:1.3}',
-        '.lc-tab--on{background:' + BLUE + '}',
-        '.lc-tab.focus{background:' + CREAM + ';color:' + NIGHT + '}',
-        '.lc-count{display:inline-block;min-width:1.5em;margin-left:.5em;padding:0 .4em;box-sizing:border-box;border-radius:1em;background:' + GOLD + ';color:' + DEEP + ';font-size:.8em;line-height:1.6;text-align:center;font-weight:700}',
+        '.lc-tab{-webkit-flex-shrink:0;flex-shrink:0;position:relative;padding:.12em .36em .16em;margin-right:.3em;font-family:' + TALL + ';font-weight:900;font-size:1.9em;line-height:1.2}',
+        '.lc-tab--on:after{content:"";position:absolute;left:.36em;right:.36em;bottom:.04em;height:.12em;background:currentColor}',
+        '.lc-tab.focus{background:' + PAPER + ';color:' + INK + '}',
+        '.lc-count{display:inline-block;min-width:1.5em;margin-left:.4em;padding:0 .35em;box-sizing:border-box;border-radius:.8em;background:' + PAPER + ';color:' + INK + ';font-size:.8em;line-height:1.5;text-align:center}',
+        '.lc-tab.focus .lc-count{background:' + INK + ';color:' + PAPER + '}',
 
-        '.lc-page{padding:0 0 5em}',
-        '.lc-root > .scroll > .scroll__content{padding:1.2em 0 0}',
-        '.lc-line{margin:0 0 1.6em}',
-        '.lc-line__title{padding:0 1.55em;margin:0 0 .3em;font-size:1.55em;font-weight:700;line-height:1.3}',
-        '.lc-line .scroll__content{padding:.7em 0 .9em}',
+        /* великі літери: рядки різної висоти, але однієї ширини, як дерев\'яний набір */
+        '.lc-type{white-space:nowrap}',
+        '.lc-type div{text-transform:uppercase}',
+        '.lc-stage{position:relative;z-index:2;box-sizing:border-box}',
+        '.lc-wide .lc-stage{height:41vh;padding:0 2.4em}',
+        '.lc-wide.lc-tall .lc-stage{height:50vh}',
+        '.lc-stage__text{position:absolute;left:2.4em;bottom:.9em;width:62%}',
+        '.lc-stage__sub{margin-top:.7em;font-size:1.35em;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+        '.lc-lineup-mode .lc-stage,.lc-flat .lc-stage{display:none}',
+
+        '.lc-root > .scroll{position:relative;z-index:2}',
+        '.lc-root > .scroll > .scroll__content{padding:0}',
+        '.lc-page{padding:.2em 0 3em}',
+        '.lc-flat .lc-page,.lc-lineup-mode .lc-page{padding-top:1em}',
+        '.lc-line{margin:0 0 2em}',
+        '.lc-line__title{padding:0 1.26em;font-family:' + TALL + ';font-weight:900;font-size:1.9em;line-height:1.2}',
+        '.lc-line .scroll__content{padding:.6em 0 .7em}',
         '.lc-line .scroll__body{display:-webkit-inline-box;display:-webkit-inline-flex;display:inline-flex;padding-left:2.4em}',
-        '.lc-line .lc-poster,.lc-line .lc-clip,.lc-line .lc-ticket{-webkit-flex-shrink:0;flex-shrink:0}',
-        '.lc-grid{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:.7em 1.2em 1.2em 2.4em}',
-        '.lc-grid .lc-poster,.lc-grid .lc-clip,.lc-grid .lc-ticket{margin-bottom:1.5em}',
+        '.lc-line .selector{-webkit-flex-shrink:0;flex-shrink:0}',
+        '.lc-grid{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:.8em 0 1.2em 2.4em}',
+        '.lc-grid > *{margin-bottom:1.8em}',
 
-        /* афіша артиста */
-        '.lc-poster{display:inline-block;vertical-align:top;position:relative;width:12.6em;margin-right:1.3em;border-radius:.3em;color:' + DEEP + ';white-space:normal}',
-        '.lc-poster__photo{position:relative;height:12.6em;border-radius:.3em .3em 0 0;overflow:hidden;background:' + BLUE + '}',
-        '.lc-poster__photo img{display:block;width:100%;height:100%;object-fit:cover}',
-        '.lc-poster__none{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;height:100%;color:' + CREAM + ';font-size:4em;font-weight:800}',
-        '.lc-poster__foot{height:4.7em;padding:.7em .8em 0;box-sizing:border-box;border-radius:0 0 .3em .3em}',
-        '.lc-poster__name{max-height:2.3em;overflow:hidden;font-size:1.3em;font-weight:800;line-height:1.15;word-wrap:break-word}',
-        '.lc-poster__new{position:absolute;right:.6em;top:.6em;padding:.2em .6em;border-radius:.3em;background:' + CREAM + ';color:' + DEEP + ';font-weight:700;line-height:1.4}',
-        '.lc-poster.focus,.lc-clip.focus .lc-clip__img,.lc-ticket.focus .lc-ticket__body{' + FOCUS + '}',
+        /* друк двома фарбами; у фокусі — повний колір */
+        '.lc-duo{position:relative;overflow:hidden;background-size:cover;background-position:center}',
+        '.lc-duo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 160ms ease}',
+        '.lc-duo--plain img,.focus .lc-duo img{opacity:1}',
+        '.lc-none{position:absolute;left:0;right:0;top:50%;margin-top:-.6em;text-align:center;font-family:' + BROAD + ';font-size:5em;line-height:1.2}',
 
-        /* кліп */
-        '.lc-clip{display:inline-block;vertical-align:top;width:20em;margin-right:1.3em;white-space:normal}',
-        '.lc-clip__img{position:relative;height:0;padding-bottom:56.25%;border-radius:.3em;overflow:hidden;background:' + BLUE + '}',
-        '.lc-clip.focus .lc-clip__img{overflow:visible}',
-        '.lc-clip__img img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:.3em}',
-        '.lc-clip__time{position:absolute;right:.5em;bottom:.5em;padding:.1em .45em;border-radius:.25em;background:' + DEEP + ';color:' + CREAM + ';font-weight:600;line-height:1.5}',
-        '.lc-clip__title{height:2.6em;margin-top:.75em;overflow:hidden;font-size:1.15em;font-weight:600;line-height:1.3}',
-        '.lc-clip__meta{margin-top:.25em;color:#b9c4ee;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+        /* маленька афіша артиста */
+        '.lc-bill{position:relative;width:11em;height:14.4em;margin-right:1.2em;white-space:normal;transition:transform 160ms ' + OUT + '}',
+        '.lc-bill__name{position:absolute;z-index:1;left:.7em;top:.7em}',
+        '.lc-bill .lc-duo{position:absolute;left:0;right:0;bottom:0;height:10.7em}',
+        '.lc-bill__new{position:absolute;z-index:2;right:-.4em;bottom:.8em;padding:.25em .6em;background:' + PAPER + ';color:' + INK + ';font-weight:700;line-height:1.4;transform:rotate(-4deg)}',
+        '.lc-bill.focus{z-index:2;transform:scale(1.05);box-shadow:0 0 0 .4em ' + PAPER + '}',
+
+        '.lc-clip{position:relative;width:19em;margin-right:1.2em;white-space:normal}',
+        '.lc-clip .lc-duo{height:0;padding-bottom:56.25%}',
+        '.lc-clip.focus .lc-duo,.lc-ticket.focus .lc-ticket__body{box-shadow:0 0 0 .4em ' + PAPER + '}',
+        '.lc-clip__time{position:absolute;right:0;bottom:0;padding:.1em .5em;background:' + INK + ';color:' + PAPER + ';font-weight:600;line-height:1.5}',
+        '.lc-clip__title{height:2.6em;margin-top:.7em;overflow:hidden;font-size:1.15em;font-weight:600;line-height:1.3}',
+        '.lc-clip__meta{margin-top:.25em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+        '.lc-wide .lc-line .lc-clip__title{height:1.4em;line-height:1.4;white-space:nowrap;text-overflow:ellipsis}',
+        '.lc-wide .lc-line .lc-clip__meta{display:none}',
+
+        /* хіт-парад: місце кліпу за переглядами */
+        '.lc-clip--hit{margin-left:3.6em}.lc-clip--hit2{margin-left:6.2em}',
+        '.lc-clip__place{position:absolute;right:100%;top:0;padding-right:.08em;font-family:' + TALL + ';font-weight:900;font-size:8em;line-height:.86;letter-spacing:-.03em}',
 
         /* квиток на концерт */
-        '.lc-ticket{display:inline-block;vertical-align:top;width:31em;margin-right:1.3em;white-space:normal}',
-        '.lc-ticket__body{position:relative;display:-webkit-box;display:-webkit-flex;display:flex;height:9.6em;border-radius:.3em;background:' + CREAM + ';color:' + DEEP + '}',
-        '.lc-ticket__img{-webkit-flex-shrink:0;flex-shrink:0;width:14em;height:100%;overflow:hidden;border-radius:.3em 0 0 .3em;background:' + BLUE + '}',
-        '.lc-ticket__img img{display:block;width:100%;height:100%;object-fit:cover}',
-        '.lc-ticket__text{position:relative;-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:0;padding:.9em 1em .8em 1.5em;border-left:.2em dashed ' + NIGHT + '}',
-        '.lc-ticket__text:before,.lc-ticket__text:after{content:"";position:absolute;left:-.85em;width:1.5em;height:1.5em;border-radius:50%;background:' + NIGHT + '}',
-        '.lc-ticket__text:before{top:-.75em}.lc-ticket__text:after{bottom:-.75em}',
-        '.lc-ticket__name{font-size:1.4em;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-        '.lc-ticket__title{height:3.9em;margin-top:.35em;overflow:hidden;line-height:1.3}',
-        '.lc-ticket__time{position:absolute;left:1.5em;bottom:.7em;font-weight:700}',
+        '.lc-ticket{width:30em;margin-right:1.2em;white-space:normal}',
+        '.lc-ticket__body{position:relative;display:-webkit-box;display:-webkit-flex;display:flex;height:10em}',
+        '.lc-ticket .lc-duo{-webkit-flex-shrink:0;flex-shrink:0;width:44%}',
+        '.lc-ticket__text{position:relative;-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:0;padding:.7em 1em .7em 1.2em;border-left:.25em dashed ' + INK + '}',
+        '.lc-ticket__name{height:2.4em}',
+        '.lc-ticket__title{height:3.9em;margin-top:.3em;overflow:hidden;line-height:1.3}',
+        '.lc-ticket__time{position:absolute;left:1.2em;bottom:.7em;font-weight:700}',
 
-        /* у сітці картки ділять рядок без порожнього краю */
-        '.lc-grid .lc-clip{width:23.2%;margin-right:1.6%}',
-        '.lc-grid .lc-ticket{width:31.6%;margin-right:1.6%}',
-        '.lc-grid .lc-ticket__img{width:42%}',
+        '.lc-grid .lc-clip{width:22.8%;margin-right:1.6%}',
+        '.lc-grid .lc-ticket{width:31%;margin-right:1.6%}',
 
-        /* шапка артиста */
-        '.lc-hero{display:-webkit-box;display:-webkit-flex;display:flex;margin:.5em 2.4em 2.2em;border-radius:.4em;color:' + DEEP + '}',
-        '.lc-hero__photo{-webkit-flex-shrink:0;flex-shrink:0;width:17em;height:17em;border-radius:.4em 0 0 .4em;overflow:hidden;background:' + BLUE + '}',
-        '.lc-hero__photo img{display:block;width:100%;height:100%;object-fit:cover}',
-        '.lc-hero__body{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:0;padding:1.5em 1.8em 1.2em}',
-        '.lc-hero__name{font-size:4em;font-weight:800;line-height:1;letter-spacing:-.02em;word-wrap:break-word}',
-        '.lc-hero__sub{margin:.5em 0 1em;font-size:1.25em;font-weight:600;line-height:1.35}',
+        /* склад фестивалю: чим більший артист, тим більші літери */
+        '.lc-lineup{width:64%;padding:0 0 1.6em 2.1em;box-sizing:border-box}',
+        '.lc-lineup__genre{padding-left:.25em;font-size:1.25em;font-weight:600;line-height:1.5}',
+        '.lc-name{display:inline-block;padding:.03em .09em .05em;margin-right:.1em;font-family:' + TALL + ';font-weight:900;line-height:.92;text-transform:uppercase;white-space:nowrap}',
+        '.lc-name--1{font-size:6em}.lc-name--2{font-size:4em}.lc-name--3{font-size:2.7em}',
+        '.lc-name.focus{background:' + PAPER + ';color:' + INK + '}',
 
         '.lc-tools{padding:.4em 2.4em .8em}',
-        '.lc-btn{display:inline-block;padding:.55em 1em;margin:.3em .7em .3em 0;border-radius:.35em;background:' + BLUE + ';color:' + CREAM + ';font-size:1.2em;font-weight:600;line-height:1.35}',
-        '.lc-hero .lc-btn{background:rgba(14,26,71,.16);color:' + DEEP + '}',
-        '.lc-hero .lc-btn--main{background:' + DEEP + ';color:' + CREAM + '}',
-        '.lc-btn.focus,.lc-hero .lc-btn.focus{background:' + CREAM + ';color:' + DEEP + ';box-shadow:0 0 0 .2em ' + DEEP + '}',
+        '.lc-btn{display:inline-block;padding:.45em .9em .5em;margin:.3em .6em .3em 0;background:' + INK + ';font-size:1.25em;font-weight:600;line-height:1.35}',
+        '.lc-btn.focus{background:' + PAPER + ';color:' + INK + '}',
         '.lc-note{max-width:44em;padding:.4em 2em 1.4em;font-size:1.2em;line-height:1.45}',
-
         '.menu__item .lc-count{margin-left:.7em}',
 
         '@media (max-width:620px){',
-        '.lc-hero{display:block;margin:.4em 1.2em 1.8em}.lc-hero__photo{width:100%;height:16em;border-radius:.4em .4em 0 0}.lc-hero__name{font-size:2.6em}.lc-hero__body{padding:1.1em 1.2em}',
-        '.lc-grid{padding-left:1.2em;padding-right:0}.lc-line .scroll__body{padding-left:1.2em}.lc-line__title{padding:0 .8em}.lc-tools{padding-left:1.2em;padding-right:1.2em}.lc-note{padding-left:1em;padding-right:1em}',
-        '.lc-tabs{padding-left:.9em}.lc-ticket{width:25em}.lc-ticket__img{width:9.5em}.lc-grid .lc-ticket{width:95%}.lc-grid .lc-clip{width:46%;margin-right:3%}',
-        '}'
+        '.lc-tabs{padding-left:.7em}.lc-line__title{padding:0 .63em}.lc-line .scroll__body,.lc-grid{padding-left:1.2em}.lc-tools{padding-left:1.2em;padding-right:1.2em}.lc-note{padding-left:1em;padding-right:1em}',
+        '.lc-stage{height:108vw;margin-bottom:.8em}.lc-stage .lc-prints{height:100%}.lc-stage .lc-print__pic{left:0;width:auto;background-position:center}.lc-stage__text{left:1.2em;right:1.2em;width:auto}',
+        '.lc-ticket{width:25em}.lc-grid .lc-ticket{width:95%}.lc-grid .lc-clip{width:46%;margin-right:3%}',
+        '.lc-grid .lc-bill{font-size:1.36em;margin-right:.9em}',
+        '}',
+        '@media (prefers-reduced-motion:reduce){.lc-bill,.lc-print__pic{transition:opacity 200ms ease}.lc-print__pic{transform:none}.lc-bill.focus{transform:none}}',
+        'body:not(.advanced--animation) .lc-root *{transition:none}'
     ].join('\n');
 
-    var MENU_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 3.200a1 1 0 0 0-1.200-1l-10 2A1 1 0 0 0 8 5.200v9.400a3.800 3.800 0 1 0 2 3.400V9.800l8-1.600v4.400a3.800 3.800 0 1 0 2 3.400V3.200Z"/></svg>';
+    var MENU_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 6.200a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600Zm0 2.700a1.100 1.100 0 1 0 0 2.200 1.100 1.100 0 0 0 0-2.200ZM12 4v1.600A6.400 6.400 0 0 0 5.600 12H4a8 8 0 0 1 8-8Z"/></svg>';
 
     /* ------------------------------ дрібниці ------------------------------ */
 
@@ -426,6 +456,12 @@
     function isoSeconds(iso) {
         var m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || '');
         return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0;
+    }
+
+    /* «Гурт - Пісня (Official Video) | Прем'єра» → «Гурт - Пісня» */
+    function cleanTitle(t) {
+        var c = t.replace(/\s*[(\[][^)\]]*(official|video|audio|відео|кліп|прем|lyric|visuali|mood)[^)\]]*[)\]]/gi, '').replace(/\s*\|.*$/, '').trim();
+        return c.length > 3 ? c : t;
     }
 
     /* Що це за відео: clip — кліп чи пісня, live — виступ, concert — повний концерт, other — решта (блоги, інтерв'ю) */
@@ -604,10 +640,126 @@
         return img.attr('src', src);
     }
 
-    function photo(box, artist) {
-        var none = function () { box.html('<div class="lc-poster__none">' + esc(artist.name.charAt(0)) + '</div>'); };
-        var src = logos && logos[artist.channel];
-        if (src) box.append(picture(src, none)); else none();
+    /* ------------------------------ афіша ------------------------------ */
+
+    function inkOf(artist) {
+        var n = ARTISTS.indexOf(artist), ch = artist.channel || '';
+        if (n < 0) for (n = 0; ch; ch = ch.slice(1)) n += ch.charCodeAt(0);
+        return INKS[n % INKS.length];
+    }
+
+    function artistOf(v) { return byChannel(v.ch) || { id: '', name: '', kind: '', genre: 'estrada', channel: v.ch || '' }; }
+
+    function clear(hex) { return 'rgba(' + [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(',') + ',0)'; }
+
+    function mix(a, b, part) { return 'rgb(' + [1, 3, 5].map(function (i) { return Math.round(parseInt(a.substr(i, 2), 16) * (1 - part) + parseInt(b.substr(i, 2), 16) * part); }).join(',') + ')'; }
+
+    /* Фото двома фарбами: знебарвити, світле — у світлу фарбу, темне — у темну. Старі телевізори так не вміють і показують звичайне фото */
+    var BLEND = !!(window.CSS && window.CSS.supports && window.CSS.supports('background-blend-mode', 'saturation'));
+
+    function duotone(src, ink, fades) {
+        var url = 'url("' + src + '")', solid = function (c) { return 'linear-gradient(' + c + ',' + c + ')'; };
+        fades = fades || [];
+        if (!BLEND) return { backgroundImage: fades.concat(url).join(',') };
+        return {
+            backgroundImage: fades.concat(solid(ink[1]), solid(mix(ink[0], ink[2], .6)), solid('#808080'), url, url).join(','),
+            backgroundBlendMode: fades.map(function () { return 'normal'; }).concat('lighten', 'multiply', 'saturation', 'screen', 'normal').join(',')
+        };
+    }
+
+    function duo(src, ink, letter, fades) {
+        var box = $('<div class="lc-duo"></div>').css({ backgroundColor: ink[0], color: ink[2] }).toggleClass('lc-duo--plain', !BLEND);
+        function none() { box.append($('<div class="lc-none"></div>').text(letter || '')); }
+        if (!src) { none(); return box; }
+        var img = picture(src, none);
+        return box.append(img.on('load', function () { if (BLEND) box.css(duotone(img[0].src, ink, fades)); }));
+    }
+
+    /* Набір афіші: розбити назву на рядки й дібрати кожному шрифт і розмір так, щоб літери заповнили поле w на h (в em) */
+    var ruler = null, METRICS = {};
+
+    function setType(box, text, w, h) {
+        if (!ruler) ruler = document.createElement('canvas').getContext('2d');
+        var words = text.toUpperCase().split(/\s+/).filter(Boolean), best = null;
+        while (words.length > 9 || words.join(' ').length > 64) words.pop();
+        var faces = [TALL, BROAD].map(function (f) {
+            ruler.font = '900 100px ' + f;
+            if (!METRICS[f]) {
+                /* cap — висота великої літери; shift — на скільки зсунути рядок, щоб літери стали рівно у свою висоту */
+                var m = ruler.measureText('Н'), cap = (m.actualBoundingBoxAscent || 71) / 100;
+                METRICS[f] = { cap: cap, shift: m.fontBoundingBoxAscent ? cap / 2 - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200 : 0 };
+            }
+            var seen = {};
+            return { font: f, cap: METRICS[f].cap, shift: METRICS[f].shift, width: function (t) {
+                if (!(t in seen)) { ruler.font = '900 100px ' + f; seen[t] = ruler.measureText(t).width / 100 || .1; }
+                return seen[t];
+            } };
+        });
+        function weigh(lines) {
+            var total = 0, area = 0, small = 1e9, big = 0;
+            lines.forEach(function (l) {
+                l.size = w / l.wide;
+                l.gap = /[ЙЇҐЁ]/.test(l.text) ? .26 : .12;
+                total += l.size * (l.face.cap + l.gap);
+            });
+            var k = Math.min(1, h / total);
+            lines.forEach(function (l) {
+                l.size *= k;
+                area += l.size * l.wide * l.size * l.face.cap;
+                small = Math.min(small, l.size * l.face.cap);
+                big = Math.max(big, l.size * l.face.cap);
+            });
+            var score = area * Math.pow(small / big, .3);
+            if (!best || score > best.score) best = { score: score, lines: lines.map(function (l) { return { text: l.text, size: l.size, face: l.face, gap: l.gap }; }) };
+        }
+        (function split(from, lines) {
+            if (from === words.length) return weigh(lines);
+            if (lines.length === 4) return;
+            for (var to = from + 1; to <= words.length; to++) faces.forEach(function (face) {
+                var t = words.slice(from, to).join(' ');
+                split(to, lines.concat({ text: t, face: face, wide: face.width(t) }));
+            });
+        })(0, []);
+        box.addClass('lc-type').empty();
+        if (best) best.lines.forEach(function (l) {
+            $('<div></div>').text(l.text).css({ fontFamily: l.face.font, fontWeight: l.face.font === TALL ? 900 : 400, fontSize: l.size.toFixed(3) + 'em', height: l.face.cap.toFixed(3) + 'em', lineHeight: l.face.cap.toFixed(3), marginTop: l.gap + 'em', position: 'relative', top: l.face.shift.toFixed(3) + 'em' }).appendTo(box);
+        });
+    }
+
+    /* Набирати можна лише тоді, коли шрифти вже є; без інтернету до них — системними */
+    function withFonts(done) {
+        var gone = false, go = function () { if (!gone) { gone = true; done(); } };
+        if (!document.fonts || !document.fonts.load) return go();
+        setTimeout(go, 2500);
+        document.fonts.load('900 20px "Fira Sans Extra Condensed"', 'ЇA').then(function () { return document.fonts.load('20px "Dela Gothic One"', 'ЇA'); }).then(go, go);
+    }
+
+    function genreOf(a) { return (GENRES.filter(function (g) { return g[0] === a.genre; })[0] || ['', ''])[1].toLowerCase(); }
+
+    function artistPoster(a, sub) {
+        var src = logos && logos[a.channel];
+        return { ink: inkOf(a), big: a.name, sub: sub || (a.kind ? KINDS[a.kind] + ', ' + genreOf(a) : 'Канал на YouTube'), img: src ? [src.replace(/=s\d+/, '=s800'), src] : [] };
+    }
+
+    function wideImages(id) { return ['maxresdefault', 'hq720', 'mqdefault'].map(function (n) { return 'https://i.ytimg.com/vi/' + id + '/' + n + '.jpg'; }); }
+
+    /* «Гурт - Пісня»: на афіші великою буде пісня, гурт — у підписі */
+    function clipPoster(v, place) {
+        var a = artistOf(v), t = cleanTitle(v.title), parts = t.split(/\s+[-–—]+\s+/), who = a.name, song = t;
+        if (parts.length > 1) {
+            who = parts[0]; song = parts.slice(1).join(' ');
+            if (a.name && who.toLowerCase().indexOf(a.name.toLowerCase()) < 0 && song.toLowerCase().indexOf(a.name.toLowerCase()) > -1) { song = parts[0]; who = parts.slice(1).join(' '); }
+        }
+        song = song.replace(/\s*[(\[].*$/, '').replace(/[«»"“”„]/g, '').trim() || song;
+        return {
+            ink: inkOf(a), big: song, wide: true, img: wideImages(v.id),
+            sub: [place ? place + ' місце в хіт-параді' : '', who, v.yt && !canAndroid() ? 'лише на YouTube' : dateText(v.ts)].filter(Boolean).join(', ')
+        };
+    }
+
+    function concertPoster(v) {
+        var a = artistOf(v);
+        return { ink: inkOf(a), big: a.name || v.title, sub: v.title, wide: true, img: wideImages(v.id) };
     }
 
     function button(title, onEnter) {
@@ -619,32 +771,37 @@
     }
 
     function posterCard(a) {
-        var el = $('<div class="lc-poster selector"><div class="lc-poster__photo"></div><div class="lc-poster__foot"><div class="lc-poster__name"></div></div></div>');
-        el.css('background', COLORS[a.genre]);
-        el.find('.lc-poster__name').text(a.name);
-        photo(el.find('.lc-poster__photo'), a);
-        if (fresh[a.channel]) el.append($('<div class="lc-poster__new"></div>').text(plural(fresh[a.channel], 'новинка', 'новинки', 'новинок')));
-        return el.on('hover:enter', function () { openArtist(a); });
+        var ink = inkOf(a), el = $('<div class="lc-bill selector"><div class="lc-bill__name"></div></div>').css({ backgroundColor: ink[0], color: ink[2] });
+        setType(el.find('.lc-bill__name'), a.name, 9.6, 2.7);
+        el.prepend(duo(logos && logos[a.channel], ink, a.name.charAt(0), ['linear-gradient(to bottom,' + ink[0] + ',' + clear(ink[0]) + ' 28%)']));
+        if (fresh[a.channel]) el.append($('<div class="lc-bill__new"></div>').text(plural(fresh[a.channel], 'новинка', 'новинки', 'новинок')));
+        return el.data('poster', function () { return artistPoster(a); }).on('hover:enter', function () { openArtist(a); });
     }
 
-    function clipCard(videos, i, showDate) {
-        var v = videos[i];
-        var el = $('<div class="lc-clip selector"><div class="lc-clip__img"><div class="lc-clip__time"></div></div><div class="lc-clip__title"></div><div class="lc-clip__meta"></div></div>');
-        el.find('.lc-clip__img').prepend(picture(thumb(v.id)));
-        el.find('.lc-clip__time').text(clock(v.sec));
+    function clipCard(videos, i, place) {
+        var v = videos[i], ink = inkOf(artistOf(v));
+        var el = $('<div class="lc-clip selector"><div class="lc-clip__title"></div><div class="lc-clip__meta"></div></div>');
+        el.prepend(duo(thumb(v.id), ink).append($('<div class="lc-clip__time"></div>').text(clock(v.sec))));
         el.find('.lc-clip__title').text(v.title);
-        el.find('.lc-clip__meta').text(v.yt && !canAndroid() ? 'Лише на YouTube' : showDate === false ? '' : dateText(v.ts));
-        return el.on('hover:enter', function () { play(videos, i); });
+        el.find('.lc-clip__meta').text(v.yt && !canAndroid() ? 'Лише на YouTube' : dateText(v.ts));
+        return el.data('poster', function () { return clipPoster(v, place); })
+            .on('hover:enter', function () { play(videos, i); })
+            .on('hover:long', function () { if (byChannel(v.ch)) openArtist(byChannel(v.ch)); });
+    }
+
+    /* Популярне: номер — місце кліпу за переглядами на YouTube */
+    function hitCard(videos, i) {
+        return clipCard(videos, i, i + 1).addClass(i < 9 ? 'lc-clip--hit' : 'lc-clip--hit2').prepend('<div class="lc-clip__place">' + (i + 1) + '</div>');
     }
 
     function ticketCard(videos, i) {
-        var v = videos[i], a = byChannel(v.ch), min = Math.round(v.sec / 60);
-        var el = $('<div class="lc-ticket selector"><div class="lc-ticket__body"><div class="lc-ticket__img"></div><div class="lc-ticket__text"><div class="lc-ticket__name"></div><div class="lc-ticket__title"></div><div class="lc-ticket__time"></div></div></div></div>');
-        el.find('.lc-ticket__img').append(picture(thumb(v.id)));
-        el.find('.lc-ticket__name').text(a ? a.name : 'Концерт');
+        var v = videos[i], a = artistOf(v), ink = inkOf(a), min = Math.round(v.sec / 60);
+        var el = $('<div class="lc-ticket selector"><div class="lc-ticket__body"><div class="lc-ticket__text"><div class="lc-ticket__name"></div><div class="lc-ticket__title"></div><div class="lc-ticket__time"></div></div></div></div>');
+        el.find('.lc-ticket__body').css({ backgroundColor: ink[2], color: ink[1] }).prepend(duo(thumb(v.id), ink));
+        setType(el.find('.lc-ticket__name'), a.name || 'Концерт', 11.4, 2.3);
         el.find('.lc-ticket__title').text(v.title);
         el.find('.lc-ticket__time').text(min >= 60 ? Math.floor(min / 60) + ' год ' + (min % 60 ? min % 60 + ' хв' : '') : min + ' хв');
-        return el.on('hover:enter', function () { play(videos, i); });
+        return el.data('poster', function () { return concertPoster(v); }).on('hover:enter', function () { play(videos, i); });
     }
 
     function concerts() {
@@ -663,25 +820,90 @@
     /* Дві зони керування: вкладки (якщо є) та вміст. Кожна тримає свій фокус. */
     function basePage(self) {
         var scroll = new Lampa.Scroll({ over: true, step: 300, end_ratio: 2 });
-        var html = $('<div class="lc-root"></div>'), page = $('<div class="lc-page"></div>'), rows = [];
-        var BLOCKS = '.lc-hero,.lc-line,.lc-tools,.lc-grid';
+        var wide = window.innerWidth > 620;
+        var html = $('<div class="lc-root lc-flat" lang="uk"></div>').toggleClass('lc-wide', wide), page = $('<div class="lc-page"></div>'), rows = [];
+        var BLOCKS = '.lc-line,.lc-tools,.lc-grid,.lc-lineup';
         self.last = null;
         self.zone = 'body';
         self.tabs = null;
         self.scroll = scroll;
         self.page = page;
         self.net = new Lampa.Reguest();
+        self.wide = wide;
+        self.view = 'flat';
+
+        var prints = $('<div class="lc-prints"></div>'), top = $('<div></div>'), timer = 0, shown = '', wanted = null;
+        self.stage = $('<div class="lc-stage"><div class="lc-stage__text"><div class="lc-stage__name"></div><div class="lc-stage__sub"></div></div></div>');
 
         self.mount = function () {
             self.activity.loader(true);
-            if (self.tabs) { html.append(self.tabs); scroll.minus(self.tabs); } else scroll.minus();
-            html.append(scroll.render());
+            if (self.tabs) top.append(self.tabs);
+            /* На телевізорі афіша стоїть на місці, ряди гортаються під нею; на телефоні гортається все разом */
+            if (wide) { html.append(prints); top.append(self.stage); } else self.stage.prepend(prints);
+            html.append(top, scroll.render());
+            scroll.minus(top);
             scroll.append(page);
             return html;
         };
 
+        /* stage — афіша й ряд під нею, lineup — склад фестивалю, flat — сітка без афіші */
+        self.mode = function (name) {
+            self.view = name;
+            html.toggleClass('lc-flat', name === 'flat').toggleClass('lc-lineup-mode', name === 'lineup');
+            if (Lampa.Layer && Lampa.Layer.update) Lampa.Layer.update(html);
+        };
+
+        /* Перефарбувати екран. Поки пульт біжить по картках, нічого не малюємо: лише там, де він зупинився */
+        self.poster = function (make, now) {
+            if (!make) return;
+            wanted = make;
+            clearTimeout(timer);
+            if (now) draw(); else timer = setTimeout(draw, 90);
+        };
+
+        function draw() {
+            if (self.dead || !wanted) return;
+            var p = wanted(), ink = p.ink, flat = self.view === 'flat', key = [flat, self.view === 'stage', p.big, p.sub, p.img[0]].join('|');
+            if (key === shown) return;
+            shown = key;
+            html.css({ color: ink[2] });
+            if (wide) prints.css('top', -(parseFloat($('.wrap__content').css('padding-top')) || 0) + 'px') /* афіша починається з-під шапки Lampa */;
+            else html.css({ background: ink[1], boxShadow: '0 -6em 0 ' + ink[1] });
+
+            var el = $('<div class="lc-print"></div>').css('background', flat ? ink[1] : ink[0]);
+            if (!flat) {
+                var pic = $('<div class="lc-print__pic"></div>').toggleClass('lc-print__pic--wide', !!p.wide).appendTo(el);
+                $('<div class="lc-print__flood"></div>').css('background', 'linear-gradient(to top,' + ink[1] + ',' + ink[1] + ' 45%,' + clear(ink[1]) + ')').appendTo(el);
+                var fades = ['linear-gradient(to bottom,' + ink[0] + ',' + clear(ink[0]) + ' 22%)'];
+                if (wide) fades.unshift('linear-gradient(to right,' + ink[0] + ',' + clear(ink[0]) + ' 50%)');
+                load(p.img, function (src) { pic.css(duotone(src, ink, fades)).addClass('lc-print__pic--on'); });
+            }
+            prints.append(el);
+            el[0].offsetWidth; // інакше поява не анімується
+            el.addClass('lc-print--on');
+            setTimeout(function () { el.prevAll().remove(); }, 260);
+
+            if (self.view !== 'stage') return;
+            var name = self.stage.find('.lc-stage__name'), em = parseFloat(name.css('font-size')) || 16;
+            self.stage.find('.lc-stage__sub').text(p.sub || '\u00a0');
+            setType(name, p.big, name.width() / em, self.stage.height() * (wide ? .8 : .42) / em);
+        }
+
+        /* Перше фото зі списку, яке справді є: на відсутнє YouTube віддає сіру заглушку 120 на 90 */
+        function load(list, done) {
+            if (!list.length) return;
+            var img = new Image(), next = function () { load(list.slice(1), done); };
+            img.onload = function () { if (img.naturalWidth <= 120) next(); else done(img.src); };
+            img.onerror = next;
+            img.src = list[0];
+        }
+
+        /* Афіша того, на чому стоїть або стане фокус */
+        self.preview = function () { self.poster($(self.last || page.find('.selector').get(0)).data('poster') || function () { return { ink: INKS[1], big: '', sub: '', img: [] }; }, true); };
+
         self.ready = function () {
             if (self.dead) return;
+            if (!shown) self.preview();
             self.activity.loader(false);
             self.activity.toggle();
         };
@@ -690,7 +912,8 @@
             return el.on('hover:focus', function () {
                 self.last = el[0];
                 self.zone = 'body';
-                scroll.update(target || el, true);
+                if (wide) self.poster(el.data('poster'));
+                if (wide) scroll.update(target || el, true); // на телефоні гортають пальцем
             });
         };
 
@@ -706,8 +929,9 @@
                     rs.append(card.on('hover:focus', function () {
                         self.last = card[0];
                         self.zone = 'body';
+                        if (wide) self.poster(card.data('poster'));
                         rs.update(card, true);
-                        scroll.update(line, true);
+                        if (wide) scroll.update(line, true);
                     }));
                 }
             };
@@ -771,6 +995,7 @@
         self.render = function () { return html; };
         self.destroy = function () {
             self.dead = true;
+            clearTimeout(timer);
             markOpen();
             self.net.clear();
             rows.forEach(function (r) { r.destroy(); });
@@ -806,12 +1031,20 @@
 
         this.create = function () {
             var html = self.mount();
-            loadLogos(ARTISTS.map(function (a) { return a.channel; }).concat(subs().map(function (s) { return s.channel; })), function () {
+            withFonts(function () { loadLogos(ARTISTS.map(function (a) { return a.channel; }).concat(subs().map(function (s) { return s.channel; })), function () {
                 if (self.dead) return;
-                self.open(object.tab || 'home');
-                self.ready();
-                countNew();
-            });
+                /* Афіші потрібен найновіший кліп: чекаємо на нього, але не довше кількох секунд */
+                var shown = false, show = function () {
+                    if (shown || self.dead) return;
+                    shown = true;
+                    self.open(object.tab || 'home');
+                    self.ready();
+                    countNew();
+                };
+                if ((object.tab || 'home') !== 'home') return show();
+                setTimeout(show, 6000);
+                withFeed(show);
+            }); });
             return html;
         };
 
@@ -834,7 +1067,9 @@
             if (isNew) panes[id] = { el: $('<div></div>'), last: null, sign: JSON.stringify(subs()) };
             self.last = panes[id].last;
             self.page.append(panes[id].el);
+            self.mode(id === 'home' || (id === 'mine' && self.wide && subs().length) ? 'stage' : BUILD[id] || !self.wide ? 'flat' : 'lineup');
             if (isNew) (BUILD[id] || group)(panes[id].el, id);
+            self.preview();
             self.scroll.reset();
             if (self.last) self.scroll.immediate($(self.last), true);
         };
@@ -844,20 +1079,41 @@
             loadFeed(homeChannels(), CACHE_FEED, function (v) { feed = v; if (!self.dead) done(v); });
         }
 
-        /* Гурти, співачки, виконавці: афіші за жанрами */
+        /* Гурти, співачки, виконавці: склад фестивалю, де кожен жанр — своя сцена. На телефоні фокуса немає, тому там афіші з фото */
         function group(pane, kind) {
             GENRES.forEach(function (g) {
                 var list = ARTISTS.filter(function (a) { return a.kind === kind && a.genre === g[0]; });
                 if (!list.length) return;
-                pane.append('<div class="lc-line__title">' + g[1] + '</div>');
-                var grid = $('<div class="lc-grid"></div>');
-                list.forEach(function (a) { grid.append(self.bind(posterCard(a))); });
-                pane.append(grid);
+                if (!self.wide) {
+                    var grid = $('<div class="lc-grid"></div>');
+                    list.forEach(function (a) { grid.append(self.bind(posterCard(a))); });
+                    pane.append('<div class="lc-line__title">' + g[1] + '</div>', grid);
+                    return;
+                }
+                var rank = function (a) { var n = TOP.indexOf(a.id); return n < 0 ? 999 : n; };
+                var bill = $('<div class="lc-lineup"><div class="lc-lineup__genre">' + g[1] + '</div></div>');
+                list.map(function (a, i) { return { a: a, n: rank(a) * 1000 + i }; }).sort(function (x, y) { return x.n - y.n; }).forEach(function (x, i) {
+                    var size = i < 3 && x.n < 999000 || !i ? 1 : x.n < 999000 || i < 5 ? 2 : 3;
+                    var el = $('<div class="lc-name selector lc-name--' + size + '"></div>').text(x.a.name).data('poster', function () { return artistPoster(x.a); });
+                    bill.append(self.bind(el.on('hover:enter', function () { openArtist(x.a); })), ' ');
+                });
+                pane.append(bill);
             });
+        }
+
+        /* На телефоні афіша — перший блок сторінки: найновіший кліп або артист дня */
+        function phoneStage(pane) {
+            var list = ofKind(feed || [], ['clip', 'live']).slice(0, 30), a = list[0] ? byChannel(list[0].ch) : byId(TOP[Math.floor(Date.now() / 86400000) % TOP.length]);
+            var tools = $('<div class="lc-tools"></div>');
+            pane.append(self.stage, tools);
+            if (list[0]) tools.append(self.bind(button('Увімкнути', function () { play(list, 0); }), tools));
+            if (a) tools.append(self.bind(button('Усі кліпи артиста', function () { openArtist(a); }), tools));
+            tools.find('.selector').data('poster', function () { return list[0] ? clipPoster(list[0]) : artistPoster(a); });
         }
 
         var BUILD = {
             home: function (pane) {
+                if (!self.wide) phoneStage(pane);
                 var news = self.line(pane, 'Нові кліпи');
                 news.el.hide();
                 [['b', 'Гурти'], ['f', 'Співачки'], ['m', 'Виконавці']].forEach(function (k) {
@@ -869,11 +1125,11 @@
                     all.forEach(function (v, i) { line.add(ticketCard(all, i)); });
                 }
                 withFeed(function (videos) {
-                    var list = ofKind(videos, ['clip', 'live']).slice(0, 30), untouched = !self.last || self.last === pane.find('.lc-poster')[0];
+                    var list = ofKind(videos, ['clip', 'live']).slice(0, 30);
                     if (!list.length) return news.el.remove();
                     list.forEach(function (v, i) { news.add(clipCard(list, i)); });
                     news.el.show();
-                    if (untouched && self.tab === 'home') self.last = news.el.find('.selector')[0];
+                    if (self.tab === 'home' && !self.last) self.preview();
                     self.refresh();
                 });
             },
@@ -906,10 +1162,8 @@
                 }
                 var news = self.line(pane, 'Нове від ваших артистів');
                 news.el.hide();
-                pane.append('<div class="lc-line__title">Ви підписані</div>');
-                var grid = $('<div class="lc-grid"></div>');
-                list.forEach(function (s) { grid.append(self.bind(posterCard(subArtist(s)))); });
-                pane.append(grid);
+                var mine = self.line(pane, 'Ви підписані');
+                list.forEach(function (s) { mine.add(posterCard(subArtist(s))); });
                 loadFeed(list.map(function (s) { return s.channel; }).slice(0, FEED_MAX), CACHE_FRESH, function (videos) {
                     if (self.dead) return;
                     countNew(videos);
@@ -917,6 +1171,7 @@
                     if (!videos.length) return news.el.remove();
                     videos.forEach(function (v, i) { news.add(clipCard(videos, i)); });
                     news.el.show();
+                    if (self.tab === 'mine' && !self.last) self.preview();
                     self.refresh();
                 });
             }
@@ -931,7 +1186,9 @@
         basePage(self);
 
         this.create = function () {
-            var html = self.mount(), popular = null, latest = null, left = 3, error = 0;
+            var html = self.mount(), popular = null, latest = null, left = 4, error = 0;
+            html.addClass('lc-tall');
+            withFonts(end);
             function end() { if (!--left && !self.dead) self.show(popular || [], latest || [], error); }
             loadLogos([artist.channel], end);
             loadVideos(self.net, 'UULP', artist.channel, function (v) { popular = v; end(); }, end);
@@ -941,12 +1198,7 @@
 
         this.show = function (popular, latest, error) {
             var hits = ofKind(popular, ['clip']);
-            var hero = $('<div class="lc-hero"><div class="lc-hero__photo"></div><div class="lc-hero__body"><div class="lc-hero__name"></div><div class="lc-hero__sub"></div></div></div>').css('background', COLORS[artist.genre]);
-            hero.find('.lc-hero__name').text(artist.name);
-            var genre = GENRES.filter(function (g) { return g[0] === artist.genre; })[0];
             var last = ofKind(latest, ['clip'])[0];
-            hero.find('.lc-hero__sub').text((artist.kind ? KINDS[artist.kind] + ', ' + genre[1].toLowerCase() + '. ' : '') + (last ? 'Останній кліп: ' + dateText(last.ts) : ''));
-            photo(hero.find('.lc-hero__photo'), artist);
 
             var buttons = [];
             if (hits.length) buttons.push(button('Увімкнути все підряд', function () {
@@ -958,13 +1210,18 @@
             if (latest.length) buttons.push(button('Усі відео', function () {
                 Lampa.Activity.push({ url: '', title: artist.name + ': усі відео', component: PLUGIN + '_videos', channel: artist.channel, name: artist.name, page: 1 });
             }));
-            buttons.forEach(function (b) { hero.find('.lc-hero__body').append(self.bind(b, hero)); });
-            self.page.append(hero);
+            var bill = function () { return artistPoster(artist, (artist.kind ? KINDS[artist.kind] + ', ' + genreOf(artist) : 'Канал на YouTube') + (last ? ', останній кліп ' + dateText(last.ts) : '')); };
+            var tools = $('<div class="lc-tools"></div>');
+            buttons.forEach(function (b) { tools.append(self.bind(b.data('poster', bill), tools)); });
+            if (!self.wide) self.page.append(self.stage);
+            self.page.append(tools);
+            self.mode('stage');
+            self.preview();
 
             var all = latest.concat(popular.filter(function (v) { return !latest.some(function (x) { return x.id === v.id; }); }));
             [
                 ['Нові кліпи', ofKind(latest, ['clip']), clipCard],
-                ['Популярні кліпи', hits, clipCard],
+                ['Хіт-парад', hits, hitCard],
                 ['Концерти', ofKind(all, ['concert']), ticketCard],
                 ['Живі виступи', ofKind(all, ['live']), clipCard],
                 ['Інтерв\'ю, зйомки та інше', ofKind(latest, ['other']), clipCard]
@@ -1072,8 +1329,9 @@
 
         this.create = function () {
             var html = self.mount(), q = simple(object.query);
+            self.view = 'photo'; // карток мало: поруч вистачає місця для фото
             var found = ARTISTS.filter(function (a) { return q && matches(a, q); });
-            loadLogos(ARTISTS.map(function (a) { return a.channel; }), function () {
+            withFonts(function () { loadLogos(ARTISTS.map(function (a) { return a.channel; }), function () {
                 if (self.dead) return;
                 if (found.length) {
                     self.page.append($('<div class="lc-line__title"></div>').text('У каталозі'));
@@ -1084,7 +1342,7 @@
                     self.page.append(tools.append(self.bind(button('Шукати ще на YouTube', function () { tools.remove(); self.last = null; self.youtube(self.refresh); }), tools)));
                     self.ready();
                 } else self.youtube(self.ready);
-            });
+            }); });
             return html;
         };
 
@@ -1144,6 +1402,7 @@
     }
 
     function start() {
+        $('head').append('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Fira+Sans+Extra+Condensed:wght@900&display=swap">');
         $('head').append('<style id="' + PLUGIN + '-css">' + CSS + '</style>');
         Lampa.Component.add(PLUGIN + '_main', MainPage);
         Lampa.Component.add(PLUGIN + '_artist', ArtistPage);
