@@ -876,17 +876,25 @@
                 $('<div class="lc-print__flood"></div>').css('background', 'linear-gradient(to top,' + ink[1] + ',' + ink[1] + ' 45%,' + clear(ink[1]) + ')').appendTo(el);
                 var fades = ['linear-gradient(to bottom,' + ink[0] + ',' + clear(ink[0]) + ' 22%)'];
                 if (wide) fades.unshift('linear-gradient(to right,' + ink[0] + ',' + clear(ink[0]) + ' 50%)');
-                load(p.img, function (src) { pic.css(duotone(src, ink, fades)).addClass('lc-print__pic--on'); });
+                load(p.img, function (src) { pic.css(duotone(src, ink, fades)).addClass('lc-print__pic--on'); settle(pic); });
             }
             prints.append(el);
             el[0].offsetWidth; // інакше поява не анімується
             el.addClass('lc-print--on');
-            setTimeout(function () { el.prevAll().remove(); }, 260);
+            settle(el, function () { el.prevAll().remove(); });
 
             if (self.view !== 'stage') return;
             var name = self.stage.find('.lc-stage__name'), em = parseFloat(name.css('font-size')) || 16;
             self.stage.find('.lc-stage__sub').text(p.sub || '\u00a0');
             setType(name, p.big, name.width() / em, self.stage.height() * (wide ? .8 : .42) / em);
+        }
+
+        /* Поява триває до 240 мс. Якщо телевізор не встиг її намалювати, показуємо шар одразу — і лише тоді прибираємо попередній */
+        function settle(layer, done) {
+            setTimeout(function () {
+                layer.css('transition', 'none');
+                if (done) done();
+            }, 400);
         }
 
         /* Перше фото зі списку, яке справді є: на відсутнє YouTube віддає сіру заглушку 120 на 90 */
