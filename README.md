@@ -14,3 +14,5 @@ https://fikus-sup4ik.github.io/lampa-clips/clips.js
 - Пошук артистів, яких немає в каталозі, на YouTube
 
 Щоб додати артиста, допишіть рядок у список `ARTISTS` у `clips.js`: `[id, назва, розділ, жанр, YouTube-канал]`.
+
+`player.html` — сторінка плеєра YouTube, має лежати поруч із `clips.js`.

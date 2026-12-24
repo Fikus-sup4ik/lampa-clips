@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Плеєр «Кліпи та концерти»</title>
+<style>html,body,#player{margin:0;width:100%;height:100%;overflow:hidden;background:#000;border:0;display:block}</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+/* Плеєр YouTube для плагіна. Плагін шле сюди команди, сторінка відповідає подіями.
+ * onYouTubeIframeAPIReady оголошено до скрипта YouTube: коли він уже в кеші, то спрацьовує одразу. */
+(function () {
+    var mark = param('mark'), id = param('id'), player = null, ready = false;
+
+    function param(name) {
+        var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.href);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function send(type, data) {
+        data = data || {};
+        data.id = id;
+        parent.postMessage({ lampaClips: mark, type: type, data: data }, '*');
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player('player', {
+            videoId: id, width: '100%', height: '100%',
+            playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, start: +param('start') || 0, origin: location.origin },
+            events: {
+                onReady: function () {
+                    ready = true;
+                    player.playVideo();
+                    send('ready');
+                    setInterval(function () { send('time', { time: player.getCurrentTime() || 0, duration: player.getDuration() || 0 }); }, 500);
+                },
+                onStateChange: function (e) { send('state', { state: e.data }); },
+                onError: function (e) { send('error', { code: e.data }); }
+            }
+        });
+    };
+
+    window.addEventListener('message', function (e) {
+        var m = e.data;
+        if (!m || m.lampaClips !== mark || !ready) return;
+        if (m.type === 'load') { id = m.data.id; player.loadVideoById(id, m.data.start || 0); }
+        else if (m.type === 'play') player.playVideo();
+        else if (m.type === 'pause') player.pauseVideo();
+        else if (m.type === 'seek') player.seekTo(m.data.time, true);
+    });
+
+    var api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    api.onerror = function () { send('error', { code: 'net' }); };
+    document.body.appendChild(api);
+})();
+</script>
+</body>
+</html>
