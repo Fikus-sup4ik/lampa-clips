@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Плеєр «Кліпи та концерти»</title>
-<style>html,body,#player{margin:0;width:100%;height:100%;overflow:hidden;background:#000;border:0;display:block}</style>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#box{position:absolute;overflow:hidden}#player{position:absolute;left:0;top:-300px;width:100%;border:0;display:block}</style>
 </head>
 <body>
-<div id="player"></div>
+<div id="box"><div id="player"></div></div>
 <script>
 /* Плеєр YouTube для плагіна. Плагін шле сюди команди, сторінка відповідає подіями.
  * onYouTubeIframeAPIReady оголошено до скрипта YouTube: коли він уже в кеші, то спрацьовує одразу. */
@@ -26,10 +26,24 @@
         parent.postMessage({ lampaClips: mark, type: type, data: data }, '*');
     }
 
+    /* «Інші відео», логотип, назву й «Поділитися» YouTube малює по краях свого вікна.
+     * Робимо вікно вищим за екран на 300 пікселів згори та знизу: відео лишається посередині, а все зайве за краєм. */
+    function fit() {
+        var w = window.innerWidth, h = window.innerHeight, box = document.getElementById('box'), el = document.getElementById('player');
+        var vw = Math.min(w, Math.ceil(h * 16 / 9)), vh = Math.min(h, Math.ceil(vw * 9 / 16));
+        box.style.width = vw + 'px';
+        box.style.height = vh + 'px';
+        box.style.left = Math.round((w - vw) / 2) + 'px';
+        box.style.top = Math.round((h - vh) / 2) + 'px';
+        el.style.height = (vh + 600) + 'px';
+    }
+
+    window.addEventListener('resize', fit);
+
     window.onYouTubeIframeAPIReady = function () {
         player = new YT.Player('player', {
             videoId: id, width: '100%', height: '100%',
-            playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, start: +param('start') || 0, origin: location.origin },
+            playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, playsinline: 1, start: +param('start') || 0, origin: location.origin },
             events: {
                 onReady: function () {
                     ready = true;
@@ -41,6 +55,7 @@
                 onError: function (e) { send('error', { code: e.data }); }
             }
         });
+        fit();
     };
 
     window.addEventListener('message', function (e) {
