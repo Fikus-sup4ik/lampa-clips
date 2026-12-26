@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Плеєр «Кліпи та концерти»</title>
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#box{position:absolute;overflow:hidden}#player{position:absolute;left:0;top:-300px;width:100%;border:0;display:block}</style>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}#box{position:absolute;overflow:hidden}#player{position:absolute;left:0;top:0;border:0;display:block;-webkit-transform-origin:0 0;transform-origin:0 0}</style>
 </head>
 <body>
 <div id="box"><div id="player"></div></div>
@@ -27,15 +27,24 @@
     }
 
     /* «Інші відео», логотип, назву й «Поділитися» YouTube малює по краях свого вікна.
-     * Робимо вікно вищим за екран на 300 пікселів згори та знизу: відео лишається посередині, а все зайве за краєм. */
+     * Робимо вікно вищим на 300 пікселів згори та знизу: відео лишається посередині, а все зайве за краєм.
+     * Якість YouTube вибирає за розміром вікна. Тому вікно не більше за потрібну якість, а до екрана його розтягує scale.
+     * Коли плеєр згортають, розмір вікна не міняється, і відео не перезавантажується. */
+    var limit = (+param('top') || 1280) / (window.devicePixelRatio || 1), wide = 0;
+
     function fit() {
         var w = window.innerWidth, h = window.innerHeight, box = document.getElementById('box'), el = document.getElementById('player');
         var vw = Math.min(w, Math.ceil(h * 16 / 9)), vh = Math.min(h, Math.ceil(vw * 9 / 16));
+        wide = Math.max(wide, Math.round(Math.min(vw, limit)));
+        var zoom = vw / wide, move = 'scale(' + zoom + ')';
         box.style.width = vw + 'px';
         box.style.height = vh + 'px';
         box.style.left = Math.round((w - vw) / 2) + 'px';
         box.style.top = Math.round((h - vh) / 2) + 'px';
-        el.style.height = (vh + 600) + 'px';
+        el.style.width = wide + 'px';
+        el.style.height = (Math.ceil(wide * 9 / 16) + 600) + 'px';
+        el.style.top = (-300 * zoom) + 'px';
+        el.style.webkitTransform = el.style.transform = move;
     }
 
     window.addEventListener('resize', fit);

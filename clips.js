@@ -369,6 +369,7 @@
 
         /* те саме відео на весь екран */
         '.lc-bar--full{z-index:60}',
+        'body.lc-full .background,body.lc-full .lc-root{visibility:hidden}', // під відео не малюємо нічого зайвого
         '.lc-bar--full .lc-screen{position:fixed;width:100%;height:100%;border-radius:0;background:#000;box-shadow:none}',
         '.lc-bar--full .lc-screen img{object-fit:contain}body.lc-tv .lc-bar--full .lc-screen img{object-fit:cover}.lc-bar:not(.lc-bar--seen) .lc-screen img{z-index:1}.lc-screen__lid{z-index:2}',
         '.lc-bar--full .lc-ctl,.lc-bar--full .lc-end,.lc-bar--full .lc-seek,.lc-bar--full .lc-now__text{display:none}',
@@ -676,6 +677,7 @@
 
     var Deck = (function () {
         var bar, list = [], at = 0, frame = null, win = null, mark = '', ready = false, started = false, on = false, time = 0, dur = 0, dog = 0, hud = 0, full = false, misses = 0;
+        var aim = false, asked = 0, wait = 0, runs = 0; // перемотка: чекаємо, коли людина догортає, і лише тоді просимо YouTube
         var set = null; // { mix, loop }
 
         function now() { return list[at]; }
@@ -762,6 +764,7 @@
             $(frame).remove();
             frame = win = null;
             ready = on = false;
+            settle();
             bar.removeClass('lc-bar--seen');
         }
 
@@ -770,19 +773,24 @@
             if (!v) return paint();
             started = true;
             on = false;
+            settle();
             time = from || 0;
             dur = v.sec || 0;
             bar.removeClass('lc-bar--seen');
             if (!$('body').hasClass('lc-playing')) { $('body').addClass('lc-playing'); if (Lampa.Layer && Lampa.Layer.update) Lampa.Layer.update(); }
             place();
             if (ready) post('load', { id: v.id, start: Math.floor(time) }); else create(v);
+            watch(20000);
+            paint();
+        }
+
+        function watch(ms) {
             clearTimeout(dog);
             dog = setTimeout(function () {
                 drop();
                 paint();
                 Lampa.Noty.show('YouTube не відповів. Натисніть «Грати» ще раз або ввімкніть інший кліп');
-            }, 20000);
-            paint();
+            }, ms);
         }
 
         function create(v) {
@@ -791,7 +799,7 @@
             frame = document.createElement('iframe');
             frame.setAttribute('allow', 'autoplay; encrypted-media');
             frame.setAttribute('title', 'YouTube');
-            frame.src = HOME + 'player.html?mark=' + mark + '&id=' + v.id + '&start=' + Math.floor(time);
+            frame.src = HOME + 'player.html?mark=' + mark + '&id=' + v.id + '&start=' + Math.floor(time) + '&top=' + (Lampa.Storage.field(PLUGIN + '_quality') === 'high' ? 1920 : 1280);
             bar.find('.lc-screen img').after(frame);
             win = frame.contentWindow;
         }
@@ -801,11 +809,16 @@
             var type = e.data.type, d = e.data.data || {};
             if (type === 'ready') {
                 ready = true;
+                if (dog) watch(45000); // плеєр живий: повільному інтернету даємо більше часу
                 if (d.id !== now().id) post('load', { id: now().id, start: Math.floor(time) }); // поки плеєр вантажився, вибрали інше
             }
             if (d.id !== now().id) return; // запізніла подія попереднього кліпу
             if (type === 'time') {
                 if (!on) return;
+                if (aim) {
+                    if (!asked || (Math.abs(d.time - time) > 3 && Date.now() - asked < 8000)) return; // ще стара позиція
+                    settle();
+                }
                 time = d.time;
                 if (d.duration) dur = d.duration;
                 line();
@@ -879,8 +892,23 @@
 
         function seek(t) {
             time = Math.max(0, Math.min(dur ? dur - 2 : t, t));
-            post('seek', { time: time });
+            aim = true;
+            asked = 0;
+            clearTimeout(wait);
+            wait = setTimeout(function () { runs = 0; asked = Date.now(); post('seek', { time: time }); }, 500);
             line();
+        }
+
+        function settle() {
+            clearTimeout(wait);
+            aim = false;
+            asked = runs = 0;
+        }
+
+        /* Крок пульта. У довгому концерті що довше гортаєш, то більший крок */
+        function hop(dir) {
+            runs++;
+            seek(time + dir * (dur < 1200 || runs < 5 ? 10 : runs < 12 ? 30 : 60));
         }
 
         function peek() {
@@ -895,12 +923,13 @@
             if (!frame) load(time);
             full = true;
             bar.addClass('lc-bar--full');
+            $('body').addClass('lc-full');
             peek();
             Lampa.Controller.add(PLUGIN + '_full', {
                 toggle: function () { Lampa.Controller.clear(); },
                 enter: function () { toggle(); peek(); },
-                left: function () { seek(time - 10); peek(); },
-                right: function () { seek(time + 10); peek(); },
+                left: function () { hop(-1); peek(); },
+                right: function () { hop(1); peek(); },
                 up: function () { step(1); peek(); },
                 down: function () { step(-1); peek(); },
                 back: shut
@@ -912,13 +941,14 @@
             if (!full) return;
             full = false;
             bar.removeClass('lc-bar--full lc-bar--hud');
+            $('body').removeClass('lc-full');
             Lampa.Controller.toggle('content');
         }
 
         return {
             build: build, start: start, pause: pause, light: light, open: open,
             el: function () { return bar; },
-            seekBy: function (d) { seek(time + d); },
+            hop: hop,
             live: function () { return started; }
         };
     })();
@@ -1201,12 +1231,12 @@
             Lampa.Controller.add('content', {
                 toggle: function () { self.focusZone(self.zone); },
                 left: function () {
-                    if (onSeek()) return Deck.seekBy(-10);
+                    if (onSeek()) return Deck.hop(-1);
                     if (Navigator.canmove('left')) Navigator.move('left');
                     else if (self.zone !== 'bar') Lampa.Controller.toggle('menu');
                 },
                 right: function () {
-                    if (onSeek()) return Deck.seekBy(10);
+                    if (onSeek()) return Deck.hop(1);
                     if (Navigator.canmove('right')) Navigator.move('right');
                 },
                 up: function () {
@@ -1572,6 +1602,11 @@
             component: PLUGIN,
             param: { name: PLUGIN + '_player', type: 'select', values: { lampa: 'Плеєр Lampa', android: 'Застосунок YouTube' }, 'default': 'lampa' },
             field: { name: 'Чим відкривати кліпи', description: 'Застосунок YouTube працює лише в Lampa для Android' }
+        });
+        Lampa.SettingsApi.addParam({
+            component: PLUGIN,
+            param: { name: PLUGIN + '_quality', type: 'select', values: { smooth: 'Плавно, до 720p', high: 'Чітко, до 1080p' }, 'default': 'smooth' },
+            field: { name: 'Якість відео', description: 'Якщо відео гальмує, залиште «Плавно». Зміниться з наступного запуску плеєра' }
         });
         Lampa.SettingsApi.addParam({
             component: PLUGIN,
